@@ -6,8 +6,8 @@ export const metadata: Metadata = { title: "Create your account | Gym App" };
 
 export default function SignUp() {
   return (
-    <main className="mx-auto max-w-md px-5 py-12">
-      <h1 className="wide text-4xl">Create your account</h1>
+    <main className="mx-auto max-w-md px-5 pt-16 pb-10">
+      <h1 className="display text-6xl">Create your account</h1>
       <AccountForm mode="sign-up" />
       <p className="mt-6">
         Already have an account?{" "}

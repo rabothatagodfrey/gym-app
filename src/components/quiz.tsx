@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { saveProfile } from "@/app/actions";
 import { dayNames } from "@/lib/dates";
 import type { Profile } from "@/lib/profile";
+import { Button } from "@/components/ui/button";
 import { InstallSteps } from "./install-steps";
 
 type Answers = Partial<Omit<Profile, "timeZone">>;
@@ -77,21 +78,22 @@ export function Quiz({ saved }: { saved: Answers | null }) {
   if (step === questions.length)
     return (
       <div>
-        <h1 ref={heading} tabIndex={-1} className="wide text-4xl outline-none">
+        <h1 ref={heading} tabIndex={-1} className="display text-5xl outline-none">
           Your routine is ready
         </h1>
         <p className="mt-4 mb-3 text-lg">Put the app on your Home Screen, so it opens like any other app:</p>
         <InstallSteps phone={answers.phone!} />
-        <button
+        <Button
           type="button"
-          className="btn mt-8 w-full"
+          size="big"
+          className="mt-8 w-full"
           onClick={() => {
             // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a full load shows the new routine straight away
             location.assign("/today");
           }}
         >
           See my routine
-        </button>
+        </Button>
       </div>
     );
 
@@ -128,42 +130,50 @@ export function Quiz({ saved }: { saved: Answers | null }) {
         next();
       }}
     >
-      <p className="text-steel">
-        Question {step + 1} of {questions.length}
-      </p>
-      <h1 ref={heading} tabIndex={-1} className="wide mt-2 text-4xl outline-none">
+      <div className="flex items-center gap-4">
+        <div className="grid flex-1 grid-cols-6 gap-1.5" aria-hidden>
+          {questions.map((x, i) => (
+            <span key={x.key} className={`h-2 rounded-full ${i <= step ? "bg-primary" : "bg-secondary"}`} />
+          ))}
+        </div>
+        <p className="font-bold">
+          <span className="sr-only">Question </span>
+          {step + 1} of {questions.length}
+        </p>
+      </div>
+      <h1 ref={heading} tabIndex={-1} className="display mt-3 text-5xl outline-none">
         {q.title}
       </h1>
-      {q.help && <p className="mt-3 text-steel">{q.help}</p>}
+      {q.help && <p className="mt-3 text-muted-foreground">{q.help}</p>}
       <fieldset className="mt-6 space-y-2.5">
         <legend className="sr-only">{q.title}</legend>
         {q.options.map((o) => (
           <label
             key={o.value}
-            className="flex min-h-16 cursor-pointer items-center gap-4 rounded-lg border-2 border-rack bg-chalk px-4 py-3 has-checked:border-ink has-checked:bg-white has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
+            className="flex min-h-16 cursor-pointer items-center gap-4 rounded-2xl border-2 border-transparent bg-card px-4 py-3 has-checked:border-primary has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring"
           >
-            <input type={q.many ? "checkbox" : "radio"} name={q.key} checked={picked(o.value)} onChange={() => choose(o.value)} className="size-5 shrink-0 accent-ink outline-none" />
+            <input type={q.many ? "checkbox" : "radio"} name={q.key} checked={picked(o.value)} onChange={() => choose(o.value)} className="size-5 shrink-0 accent-primary outline-none" />
             <span>
               <span className="block text-lg font-bold">{o.label}</span>
-              {o.note && <span className="block text-steel">{o.note}</span>}
+              {o.note && <span className="block text-muted-foreground">{o.note}</span>}
             </span>
           </label>
         ))}
       </fieldset>
       {error && (
-        <p role="alert" className="mt-4 font-semibold text-danger">
+        <p role="alert" className="mt-4 font-semibold text-destructive">
           {error}
         </p>
       )}
       <div className="mt-8 flex gap-3">
         {step > 0 && (
-          <button type="button" className="min-h-13 cursor-pointer rounded-lg border-2 border-ink px-6 font-bold" onClick={() => setStep(step - 1)}>
+          <Button type="button" variant="secondary" size="big" onClick={() => setStep(step - 1)}>
             Back
-          </button>
+          </Button>
         )}
-        <button className="btn flex-1" disabled={!ready || busy}>
+        <Button size="big" className="flex-1" disabled={!ready || busy}>
           {busy ? "Building your routine" : step === questions.length - 1 ? "Build my routine" : q.key === "limits" && !answers.limits?.length ? "Nothing, continue" : "Continue"}
-        </button>
+        </Button>
       </div>
     </form>
   );

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { exercises, getExercise, type ExerciseId, type Limit } from "./exercises";
 import { bend, figures, poseAt, shoulderOf, ARM, LEG, type Figure } from "./figures";
-import { buildPlan, nextTarget } from "./plan";
+import { buildPlan, focusOf, nextTarget } from "./plan";
 import { profileSchema, type Profile } from "./profile";
 import { today, weekNumber } from "./dates";
 
@@ -26,6 +26,11 @@ describe("routine", () => {
                 for (const id of ids) expect(getExercise(id).hardOn?.some((l) => limits.includes(l)) ?? false, label).toBe(false);
               }
             }
+  });
+
+  test("each day says what it trains", () => {
+    const [push, pull] = buildPlan(base).map(focusOf);
+    expect([push, pull]).toEqual(["Chest, shoulders and triceps", "Back, shoulders and biceps"]);
   });
 
   test("beginners don't get low-rep heavy sets", () => {

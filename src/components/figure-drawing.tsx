@@ -1,9 +1,12 @@
 import { ARM, bend, FLOOR, LEG, poseAt, shoulderOf, topOf, type Figure, type Point, type Prop } from "@/lib/figures";
 
-const BODY = "#33414d";
-const FAR = "#8796a3";
-const KIT = "#aab6c0";
-const STEEL = "#64737f";
+const BODY = "#ececec";
+const FAR = "#8a8a8a";
+const KIT = "#5a5a5a";
+const STEEL = "#8a8a8a";
+/** The panel behind the figure. Limbs that cross the body get an outline in this colour. */
+const STAGE = "#161616";
+const WORK = "#ffd400";
 
 function Limb({ points, color, width }: { points: Point[]; color: string; width: number }) {
   return (
@@ -26,14 +29,14 @@ function Kit({ prop }: { prop: Prop }) {
 }
 
 /** A plate seen from the side, or a dumbbell. */
-function Load({ at, kind, view, color }: { at: Point; kind: "barbell" | "dumbbell" | "handle"; view: "side" | "front"; color: string }) {
+function Load({ at, kind, view }: { at: Point; kind: "barbell" | "dumbbell" | "handle"; view: "side" | "front" }) {
   const [x, y] = at;
   if (kind === "barbell")
     return (
       <g>
-        <circle cx={x} cy={y} r={19} fill={color} stroke={BODY} strokeWidth={2} />
-        <circle cx={x} cy={y} r={11} fill="none" stroke={BODY} strokeOpacity={0.35} strokeWidth={2} />
-        <circle cx={x} cy={y} r={4} fill="#e6ebee" stroke={BODY} strokeWidth={1.5} />
+        <circle cx={x} cy={y} r={19} fill={WORK} stroke={BODY} strokeWidth={2} />
+        <circle cx={x} cy={y} r={11} fill="none" stroke={STAGE} strokeOpacity={0.35} strokeWidth={2} />
+        <circle cx={x} cy={y} r={4} fill={STAGE} stroke={BODY} strokeWidth={1.5} />
       </g>
     );
   if (kind === "handle") return <circle cx={x} cy={y} r={5} fill={STEEL} />;
@@ -41,24 +44,24 @@ function Load({ at, kind, view, color }: { at: Point; kind: "barbell" | "dumbbel
     return (
       <g>
         <line x1={x - 10} y1={y} x2={x + 10} y2={y} stroke={STEEL} strokeWidth={4} />
-        <rect x={x - 14} y={y - 8} width={8} height={16} rx={2} fill={color} stroke={BODY} strokeWidth={1.5} />
-        <rect x={x + 6} y={y - 8} width={8} height={16} rx={2} fill={color} stroke={BODY} strokeWidth={1.5} />
+        <rect x={x - 14} y={y - 8} width={8} height={16} rx={2} fill={WORK} stroke={BODY} strokeWidth={1.5} />
+        <rect x={x + 6} y={y - 8} width={8} height={16} rx={2} fill={WORK} stroke={BODY} strokeWidth={1.5} />
       </g>
     );
   return (
     <g>
-      <circle cx={x} cy={y} r={10} fill={color} stroke={BODY} strokeWidth={2} />
-      <circle cx={x} cy={y} r={3} fill="#e6ebee" />
+      <circle cx={x} cy={y} r={10} fill={WORK} stroke={BODY} strokeWidth={2} />
+      <circle cx={x} cy={y} r={3} fill={STAGE} />
     </g>
   );
 }
 
-export function FigureDrawing({ figure: f, t, color, label }: { figure: Figure; t: number; color: string; label: string }) {
+export function FigureDrawing({ figure: f, t, label }: { figure: Figure; t: number; label: string }) {
   const pose = poseAt(f, t);
   const shoulder = shoulderOf(pose.hip, pose.lean);
   const a = (pose.lean * Math.PI) / 180;
   const head: Point = [shoulder[0] + 21 * Math.sin(a), Math.min(shoulder[1] - 21 * Math.cos(a), FLOOR - 11)];
-  const part = (name: Figure["works"][number]) => (f.works.includes(name) ? color : BODY);
+  const part = (name: Figure["works"][number]) => (f.works.includes(name) ? WORK : BODY);
 
   let body;
   if (f.view === "front") {
@@ -85,7 +88,7 @@ export function FigureDrawing({ figure: f, t, color, label }: { figure: Figure; 
         {sides.map(({ side, s, arm }) => (
           <g key={side}>
             <Limb points={[s, arm.joint, arm.end]} color={part("arms")} width={10} />
-            {f.load && <Load at={arm.end} kind={f.load} view="front" color={color} />}
+            {f.load && <Load at={arm.end} kind={f.load} view="front" />}
           </g>
         ))}
       </>
@@ -101,7 +104,7 @@ export function FigureDrawing({ figure: f, t, color, label }: { figure: Figure; 
         : f.loadAt === "hip"
           ? [pose.hip[0] - 2, pose.hip[1] - 15]
           : arm.end;
-    const load = f.load && <Load at={loadAt} kind={f.load} view="side" color={color} />;
+    const load = f.load && <Load at={loadAt} kind={f.load} view="side" />;
     body = (
       <>
         {f.loadAt === "back" && load}
@@ -119,7 +122,7 @@ export function FigureDrawing({ figure: f, t, color, label }: { figure: Figure; 
         <Limb points={[pose.hip, shoulder]} color={part("torso")} width={17} />
         <circle cx={head[0]} cy={head[1]} r={11} fill={BODY} />
         {f.loadAt === "hip" && load}
-        <Limb points={[shoulder, arm.joint, arm.end]} color="#ffffff" width={13} />
+        <Limb points={[shoulder, arm.joint, arm.end]} color={STAGE} width={13} />
         <Limb points={[shoulder, arm.joint, arm.end]} color={part("arms")} width={9.5} />
         {(!f.loadAt || f.loadAt === "hand") && load}
       </>
@@ -128,7 +131,7 @@ export function FigureDrawing({ figure: f, t, color, label }: { figure: Figure; 
 
   return (
     <svg viewBox={`0 ${topOf(f)} 240 ${208 - topOf(f)}`} role="img" aria-label={label} className="block h-full w-full">
-      <line x1={8} x2={232} y1={FLOOR + 2} y2={FLOOR + 2} stroke="#c3ccd3" strokeWidth={3} strokeLinecap="round" />
+      <line x1={8} x2={232} y1={FLOOR + 2} y2={FLOOR + 2} stroke="#4a4a4a" strokeWidth={3} strokeLinecap="round" />
       {f.props?.map((p, i) => <Kit key={i} prop={p} />)}
       {body}
     </svg>

@@ -1,8 +1,10 @@
+import { ChevronLeft } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { InstallSteps } from "@/components/install-steps";
+import { Button } from "@/components/ui/button";
 import { LogOut } from "@/components/log-out";
 import { requireUser } from "@/lib/auth";
 import { getProfile } from "@/lib/data";
@@ -20,11 +22,11 @@ const labels = {
 export default function SettingsPage() {
   return (
     <main className="mx-auto max-w-md px-5 py-6">
-      <Link href="/today" className="inline-flex min-h-11 items-center underline underline-offset-4">
-        Back to today
+      <Link href="/today" className="-ml-1 inline-flex min-h-11 items-center gap-1 pr-2 font-semibold">
+        <ChevronLeft className="size-6" aria-hidden /> Today
       </Link>
-      <h1 className="wide mt-3 text-4xl">Settings</h1>
-      <Suspense fallback={<p className="mt-6 text-steel">Loading</p>}>
+      <h1 className="display mt-2 text-7xl">Settings</h1>
+      <Suspense fallback={<p className="mt-6 text-muted-foreground">Loading</p>}>
         <Details />
       </Suspense>
     </main>
@@ -46,18 +48,18 @@ async function Details() {
   return (
     <div className="mt-6 space-y-10">
       <section>
-        <dl className="divide-y divide-rack border-y border-rack">
+        <dl className="divide-y divide-border border-y">
           {rows.map(([name, value]) => (
             <div key={name} className="py-3">
-              <dt className="text-steel">{name}</dt>
+              <dt className="text-muted-foreground">{name}</dt>
               <dd className="font-semibold break-words">{value}</dd>
             </div>
           ))}
         </dl>
-        <Link href="/onboarding" className="btn mt-5 w-full">
-          Change my answers
-        </Link>
-        <p className="mt-2 text-steel">Your routine updates to match. Sets you&apos;ve logged are kept.</p>
+        <Button asChild size="big" className="mt-5 w-full">
+          <Link href="/onboarding">Change my answers</Link>
+        </Button>
+        <p className="mt-2 text-muted-foreground">Your routine updates to match. Sets you&apos;ve logged are kept.</p>
       </section>
       <section>
         <h2 className="mb-3 text-xl font-bold">Add to your Home Screen</h2>

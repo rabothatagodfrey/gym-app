@@ -22,7 +22,8 @@ Then open http://localhost:3000
 | Exercises and their tips | `src/lib/exercises.ts` |
 | Which exercises go on which day, sets and reps | `src/lib/plan.ts` |
 | How the demo figures move | `src/lib/figures.ts` |
-| Day colours | `src/lib/plates.ts` |
+| Colours | `src/app/globals.css` |
+| Buttons, inputs, drawers | `src/components/ui`, from [shadcn/ui](https://ui.shadcn.com) |
 | Database tables | `src/db/schema.ts`, then `npm run db:generate` and `npm run db:migrate` |
 
 The demos are drawn by the app's own code, so there are no photo or GIF licences to worry about.

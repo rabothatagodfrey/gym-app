@@ -15,14 +15,21 @@
     "vercel-build": "drizzle-kit migrate && next build"
   },
   "dependencies": {
-    "@fontsource-variable/archivo": "^6.0.1",
+    "@fontsource/barlow": "^6.0.1",
+    "@fontsource/barlow-condensed": "^6.0.1",
     "better-auth": "1.7.31",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
     "drizzle-orm": "^0.45.4",
+    "lucide-react": "^1.96.0",
     "next": "16.5.3",
     "pg": "^8.23.1",
+    "radix-ui": "^1.10.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "^0.0.1",
+    "tailwind-merge": "^3.7.3",
+    "vaul": "^1.1.2",
     "zod": "^4.6.7"
   },
   "devDependencies": {

@@ -119,3 +119,13 @@ export function nextTarget(plan: PlannedExercise, last: LoggedSet[]): { weight: 
     message: `Last time: ${best} ${unit}${weight !== null ? ` at ${weight} kg` : ""}. Try to beat it.`,
   };
 }
+
+/** "Push" to "push", but "Full body A" to "full body A". */
+export const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
+
+/** The muscles a day trains, in workout order: "Chest, shoulders and triceps". */
+export function focusOf(plan: PlannedDay): string {
+  const muscles = [...new Set(plan.exercises.map((e) => getExercise(e.id).muscles.split(", ")[0].toLowerCase().replace(/^(upper|lower|middle|side|rear) /, "")))].slice(0, 3);
+  const text = muscles.length > 1 ? `${muscles.slice(0, -1).join(", ")} and ${muscles.at(-1)}` : muscles[0];
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}

@@ -6,7 +6,7 @@ import { getProfile } from "@/lib/data";
 export default function Onboarding() {
   return (
     <main className="mx-auto max-w-md px-5 py-10">
-      <Suspense fallback={<p className="text-steel">Loading your answers</p>}>
+      <Suspense fallback={<p className="text-muted-foreground">Loading your answers</p>}>
         <Questions />
       </Suspense>
     </main>

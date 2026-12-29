@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { authClient } from "@/lib/auth-client";
 
 export function AccountForm({ mode }: { mode: "sign-up" | "sign-in" }) {
@@ -47,12 +49,12 @@ export function AccountForm({ mode }: { mode: "sign-up" | "sign-in" }) {
       {signingUp && (
         <label className="block font-semibold">
           First name
-          <input className="field mt-1.5 font-normal" name="name" autoComplete="given-name" required maxLength={60} pattern=".*\S.*" />
+          <Input className="mt-1.5 font-normal" name="name" autoComplete="given-name" required maxLength={60} pattern=".*\S.*" />
         </label>
       )}
       <label className="block font-semibold">
         Email
-        <input className="field mt-1.5 font-normal" name="email" type="email" autoComplete="email" required maxLength={200} />
+        <Input className="mt-1.5 font-normal" name="email" type="email" autoComplete="email" required maxLength={200} />
       </label>
       <div>
         <div className="flex items-baseline justify-between">
@@ -63,21 +65,21 @@ export function AccountForm({ mode }: { mode: "sign-up" | "sign-in" }) {
             {show ? "Hide" : "Show"}
           </button>
         </div>
-        <input id="password" className="field mt-1" name="password" type={show ? "text" : "password"} autoComplete={signingUp ? "new-password" : "current-password"} required minLength={signingUp ? 8 : 1} maxLength={128} aria-describedby={signingUp ? "password-hint" : undefined} />
+        <Input id="password" className="mt-1" name="password" type={show ? "text" : "password"} autoComplete={signingUp ? "new-password" : "current-password"} required minLength={signingUp ? 8 : 1} maxLength={128} aria-describedby={signingUp ? "password-hint" : undefined} />
         {signingUp && (
-          <p id="password-hint" className="mt-1.5 text-steel">
+          <p id="password-hint" className="mt-1.5 text-muted-foreground">
             At least 8 characters.
           </p>
         )}
       </div>
       {error && (
-        <p role="alert" className="font-semibold text-danger">
+        <p role="alert" className="font-semibold text-destructive">
           {error}
         </p>
       )}
-      <button className="btn w-full" disabled={busy}>
+      <Button size="big" className="w-full" disabled={busy}>
         {busy ? "One moment" : signingUp ? "Create account" : "Log in"}
-      </button>
+      </Button>
     </form>
   );
 }

@@ -1,15 +1,17 @@
 "use client";
 
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
 
 export function LogOut() {
   const [failed, setFailed] = useState(false);
   return (
     <>
-      <button
+      <Button
+        variant="outline"
         type="button"
-        className="min-h-13 w-full cursor-pointer rounded-lg border-2 border-ink px-6 font-bold"
+        className="w-full"
         onClick={async () => {
           const { error } = await authClient.signOut().catch(() => ({ error: true }));
           if (error) setFailed(true);
@@ -18,9 +20,9 @@ export function LogOut() {
         }}
       >
         Log out
-      </button>
+      </Button>
       {failed && (
-        <p role="alert" className="mt-2 font-semibold text-danger">
+        <p role="alert" className="mt-2 font-semibold text-destructive">
           Couldn&apos;t log out. Check your signal and tap again.
         </p>
       )}

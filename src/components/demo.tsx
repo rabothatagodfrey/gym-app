@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { figures, topOf, type FigureName } from "@/lib/figures";
+import { cn } from "@/lib/utils";
 import { FigureDrawing } from "./figure-drawing";
 
 const CYCLE = 3000;
@@ -15,7 +16,7 @@ function position(ms: number) {
 }
 
 /** An exercise demo that loops like a GIF. Tap to pause. */
-export function Demo({ figure, color, name }: { figure: FigureName; color: string; name: string }) {
+export function Demo({ figure, name, fill = false }: { figure: FigureName; name: string; /** Take the height it's given, not its natural shape */ fill?: boolean }) {
   const [playing, setPlaying] = useState(true);
   const [t, setT] = useState(0);
   const elapsed = useRef(0);
@@ -50,12 +51,12 @@ export function Demo({ figure, color, name }: { figure: FigureName; color: strin
       type="button"
       onClick={() => setPlaying(!playing)}
       aria-label={`${playing ? "Pause" : "Play"} the ${name} demo`}
-      style={{ aspectRatio: `240 / ${208 - topOf(figures[figure])}` }}
-      className="relative mx-auto block w-full max-w-sm cursor-pointer rounded-lg"
+      style={fill ? undefined : { aspectRatio: `240 / ${208 - topOf(figures[figure])}` }}
+      className={cn("relative mx-auto block w-full cursor-pointer rounded-3xl bg-stage px-2 py-3", fill ? "h-full" : "max-w-sm")}
     >
-      <FigureDrawing figure={figures[figure]} t={t} color={color} label={`${name} demo`} />
+      <FigureDrawing figure={figures[figure]} t={t} label={`${name} demo`} />
       {!playing && (
-        <span className="absolute top-2 right-2 rounded-md bg-ink px-3 py-1.5 text-sm font-semibold text-white">Paused, tap to play</span>
+        <span className="absolute top-3 right-3 rounded-full bg-secondary px-3 py-1.5 text-base font-semibold">Paused, tap to play</span>
       )}
     </button>
   );
