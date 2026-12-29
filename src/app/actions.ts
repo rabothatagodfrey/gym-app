@@ -5,10 +5,9 @@ import { z } from "zod";
 import { getDb } from "@/db";
 import { profile, setLog, workout } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
-import { getProfile } from "@/lib/data";
+import { getRoutine } from "@/lib/data";
 import { today } from "@/lib/dates";
-import { buildPlan } from "@/lib/plan";
-import { profileSchema, type Profile } from "@/lib/profile";
+import { efforts, profileSchema, type Profile } from "@/lib/profile";
 
 type Result = { ok: true } | { ok: false; message: string };
 
@@ -31,14 +30,15 @@ const setInput = where.extend({
   setNo: z.number().int().min(1).max(10),
   reps: z.number().int().min(1).max(999),
   weight: z.number().min(0).max(999).nullable(),
+  effort: z.enum(efforts).nullable(),
 });
 
 /** The routine day being logged, if it really is in this person's plan for this week. */
 async function plannedDay(input: z.infer<typeof where>) {
   const user = await requireUser();
-  const answers = await getProfile(user.id);
-  if (!answers || today(answers.timeZone).weekStart !== input.week) return null;
-  const day = buildPlan(answers).find((d) => d.day === input.day);
+  const routine = await getRoutine(user.id);
+  if (!routine || routine.now.weekStart !== input.week) return null;
+  const day = routine.plan.find((d) => d.day === input.day);
   return day ? { userId: user.id, day } : null;
 }
 
@@ -56,13 +56,13 @@ export async function logSet(input: z.infer<typeof setInput>): Promise<Result> {
     .values({ userId: found.userId, ...s })
     .onConflictDoUpdate({
       target: [setLog.userId, setLog.exerciseId, setLog.week, setLog.day, setLog.setNo],
-      set: { reps: s.reps, weight: s.weight, loggedAt: new Date() },
+      set: { reps: s.reps, weight: s.weight, effort: s.effort, loggedAt: new Date() },
     });
   return { ok: true };
 }
 
-export async function removeSet(input: Omit<z.infer<typeof setInput>, "reps" | "weight">): Promise<Result> {
-  const parsed = setInput.omit({ reps: true, weight: true }).safeParse(input);
+export async function removeSet(input: Omit<z.infer<typeof setInput>, "reps" | "weight" | "effort">): Promise<Result> {
+  const parsed = setInput.omit({ reps: true, weight: true, effort: true }).safeParse(input);
   if (!parsed.success) return stale;
   const s = parsed.data;
   const user = await requireUser();

@@ -62,20 +62,40 @@ export type PlannedExercise = {
 };
 export type PlannedDay = { day: number; title: string; exercises: PlannedExercise[]; finisher?: string };
 
-function prescribe(id: ExerciseId, p: Profile): PlannedExercise {
-  const ex = getExercise(id);
-  const beginner = p.experience === "beginner";
-  if (ex.timed) return { id, sets: 3, low: beginner ? 20 : 30, high: beginner ? 40 : 60, rest: 60 };
+/**
+ * Experience grows with training, not with the calendar: a training week is one full week's
+ * worth of finished workouts. After about 6 months a new lifter moves up a level, and after
+ * about 18 more months they move up again.
+ */
+export function levelAfter(start: Profile["experience"], trainingWeeks: number): Profile["experience"] {
+  const weeks = trainingWeeks + { beginner: 0, some: 26, experienced: 104 }[start];
+  return weeks >= 104 ? "experienced" : weeks >= 26 ? "some" : "beginner";
+}
 
+/** Few sets to begin with, then more as the body gets used to it. */
+function setsFor(level: Profile["experience"], trainingWeeks: number, main: boolean) {
+  if (level === "beginner") {
+    if (trainingWeeks < 2) return 2;
+    return main && trainingWeeks >= 8 ? 4 : 3;
+  }
+  if (!main) return 3;
+  return level === "experienced" || trainingWeeks >= 4 ? 4 : 3;
+}
+
+function prescribe(id: ExerciseId, p: Profile, trainingWeeks: number): PlannedExercise {
+  const ex = getExercise(id);
+  const level = levelAfter(p.experience, trainingWeeks);
+  const beginner = level === "beginner";
   const main = Boolean(ex.main);
-  const sets = main && p.experience === "experienced" ? 4 : 3;
+  const sets = setsFor(level, trainingWeeks, main);
+  if (ex.timed) return { id, sets, low: beginner ? 20 : 30, high: beginner ? 40 : 60, rest: 60 };
   // Low reps only make sense with weights, and once the technique is there
   if (p.goal === "strength" && main && ex.step && !beginner) return { id, sets, low: 5, high: 8, rest: 150 };
   if (main) return { id, sets, low: 8, high: 12, rest: 120 };
   return { id, sets, low: 10, high: 15, rest: 75 };
 }
 
-export function buildPlan(p: Profile): PlannedDay[] {
+export function buildPlan(p: Profile, trainingWeeks = 0): PlannedDay[] {
   const days = [...new Set(p.days)].sort((a, b) => a - b);
   const split = splits[days.length];
   if (!split) throw new Error(`No routine for ${days.length} training days`);
@@ -90,34 +110,10 @@ export function buildPlan(p: Profile): PlannedDay[] {
     return {
       day,
       title: split[i].title,
-      exercises: picked.map((id) => prescribe(id, p)),
+      exercises: picked.map((id) => prescribe(id, p, trainingWeeks)),
       finisher: p.goal === "lean" ? "Finish with 15 minutes of fast walking, cycling or rowing." : undefined,
     };
   });
-}
-
-export type LoggedSet = { setNo: number; reps: number; weight: number | null };
-
-/** What to aim for today, from what was done last time. */
-export function nextTarget(plan: PlannedExercise, last: LoggedSet[]): { weight: number | null; message: string } | null {
-  if (!last.length) return null;
-  const ex = getExercise(plan.id);
-  const unit = ex.timed ? "seconds" : "reps";
-  const weights = last.map((s) => s.weight).filter((w): w is number => w !== null);
-  const weight = weights.length ? Math.max(...weights) : null;
-  const atWeight = last.filter((s) => s.weight === weight);
-  const hitTop = atWeight.length >= plan.sets && atWeight.every((s) => s.reps >= plan.high);
-
-  if (hitTop && ex.step && weight !== null) {
-    const next = weight + ex.step;
-    return { weight: next, message: `You hit ${plan.high} on every set last time. Go up to ${next} kg.` };
-  }
-  if (hitTop) return { weight, message: `You hit ${plan.high} ${unit} on every set last time. Slow each one down to make it harder.` };
-  const best = last.map((s) => s.reps).join(", ");
-  return {
-    weight,
-    message: `Last time: ${best} ${unit}${weight !== null ? ` at ${weight} kg` : ""}. Try to beat it.`,
-  };
 }
 
 /** "Push" to "push", but "Full body A" to "full body A". */

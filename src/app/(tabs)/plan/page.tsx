@@ -6,10 +6,10 @@ import { Suspense } from "react";
 import { Demo } from "@/components/demo";
 import { Button } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth";
-import { getProfile } from "@/lib/data";
+import { getRoutine } from "@/lib/data";
 import { dayNames } from "@/lib/dates";
 import { getExercise } from "@/lib/exercises";
-import { buildPlan, focusOf, lowerFirst } from "@/lib/plan";
+import { focusOf, lowerFirst } from "@/lib/plan";
 
 export const metadata: Metadata = { title: "Plan | Gym App" };
 
@@ -26,12 +26,12 @@ export default function PlanPage() {
 
 async function Days() {
   const user = await requireUser();
-  const answers = await getProfile(user.id);
-  if (!answers) redirect("/onboarding");
-  const plan = buildPlan(answers);
+  const routine = await getRoutine(user.id);
+  if (!routine) redirect("/onboarding");
+  const { plan } = routine;
   return (
     <>
-      <p className="mt-2 text-lg text-muted-foreground">Tap an exercise to see how it&apos;s done.</p>
+      <p className="mt-2 text-lg text-muted-foreground">Tap an exercise to see how it&apos;s done. You get more sets as you finish more weeks.</p>
       <div className="mt-6 space-y-4">
         {dayNames.map((name, i) => {
           const d = plan.find((p) => p.day === i + 1);

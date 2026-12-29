@@ -43,6 +43,7 @@ async function Details() {
     ["Experience", labels[p.experience]],
     ["Goal", labels[p.goal]],
     ["Days", p.days.map((d) => dayNames[d - 1]).join(", ")],
+    ["Body weight", p.bodyWeight ? `${p.bodyWeight} kg` : "Not given"],
     ["Go easy on", p.limits.map((l) => labels[l]).join(", ") || "Nothing"],
   ];
   return (

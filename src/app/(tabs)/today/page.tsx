@@ -7,10 +7,11 @@ import { FinishButton } from "@/components/finish-button";
 import { Button } from "@/components/ui/button";
 import { WeekStrip } from "@/components/week-strip";
 import { requireUser } from "@/lib/auth";
-import { finishedDays, getHistory, getProfile, setsPerDay } from "@/lib/data";
-import { dayNames, PROGRAMME_WEEKS, today, weekNumber } from "@/lib/dates";
+import { finishedDays, getHistory, getRoutine, setsPerDay, type History } from "@/lib/data";
+import { advise, type Lifter } from "@/lib/coach";
+import { dayNames, PROGRAMME_WEEKS, weekNumber } from "@/lib/dates";
 import { getExercise } from "@/lib/exercises";
-import { buildPlan, focusOf, lowerFirst, type PlannedDay } from "@/lib/plan";
+import { focusOf, lowerFirst, type PlannedDay } from "@/lib/plan";
 
 export const metadata: Metadata = { title: "Today | Gym App" };
 
@@ -28,15 +29,15 @@ const setCount = (d: PlannedDay) => d.exercises.reduce((n, e) => n + e.sets, 0);
 
 async function Week({ searchParams }: Props) {
   const user = await requireUser();
-  const answers = await getProfile(user.id);
-  if (!answers) redirect("/onboarding");
+  const routine = await getRoutine(user.id);
+  if (!routine) redirect("/onboarding");
+  const { answers, plan } = routine;
 
-  const { weekday, weekStart } = today(answers.timeZone);
+  const { weekday, weekStart } = routine.now;
   const asked = Number((await searchParams).day);
   const chosen = Number.isInteger(asked) && asked >= 1 && asked <= 5 ? asked : null;
   const day = chosen ?? weekday;
 
-  const plan = buildPlan(answers);
   const planned = plan.find((d) => d.day === day);
   const [done, logged, history] = await Promise.all([
     finishedDays(user.id, weekStart),
@@ -66,7 +67,7 @@ async function Week({ searchParams }: Props) {
         <WeekStrip days={strip} selected={weekend ? undefined : day} />
       </nav>
       {planned ? (
-        <Planned plan={planned} week={weekStart} finished={done.includes(day)} logged={planned.exercises.map((e) => Math.min(e.sets, history[e.id].current.length))} />
+        <Planned plan={planned} week={weekStart} finished={done.includes(day)} history={history} lifter={{ experience: answers.experience, bodyWeight: answers.bodyWeight }} />
       ) : (
         <Rest
           missed={chosen ? undefined : plan.find((d) => d.day < weekday && !done.includes(d.day))}
@@ -77,9 +78,15 @@ async function Week({ searchParams }: Props) {
   );
 }
 
-function Planned({ plan, week, finished, logged }: { plan: PlannedDay; week: string; finished: boolean; logged: number[] }) {
+function Planned({ plan, week, finished, history, lifter }: { plan: PlannedDay; week: string; finished: boolean; history: History; lifter: Lifter }) {
+  const logged = plan.exercises.map((e) => Math.min(e.sets, history[e.id].current.length));
   const total = setCount(plan);
   const ticked = logged.reduce((a, b) => a + b, 0);
+  const firstSet = (e: PlannedDay["exercises"][number]) => {
+    const { last, lastWeek } = history[e.id];
+    const { reps, weight } = advise({ plan: e, lifter, setNo: 1, current: [], last, lastWeek, week });
+    return `${e.sets} x ${reps}${getExercise(e.id).timed ? " s" : ""}${weight !== null ? `, ${weight} kg` : ""}`;
+  };
   const href = `/workout?day=${plan.day}`;
   return (
     <>
@@ -124,6 +131,14 @@ function Planned({ plan, week, finished, logged }: { plan: PlannedDay; week: str
           <h2 className="text-xl font-bold">{plan.exercises.length} exercises</h2>
           <p className="font-semibold text-muted-foreground">{ticked ? `${ticked} of ${total} sets` : `${total} sets`}</p>
         </div>
+        {lifter.bodyWeight === null && (
+          <p className="mt-2">
+            <Link href="/onboarding" className="font-semibold text-primary underline underline-offset-4">
+              Add your body weight
+            </Link>{" "}
+            to get better starting weights.
+          </p>
+        )}
         <ul className="mt-2 divide-y border-t">
           {plan.exercises.map((e, i) => (
             <li key={e.id}>
@@ -135,7 +150,7 @@ function Planned({ plan, week, finished, logged }: { plan: PlannedDay; week: str
                     <span className="sr-only">Done</span>
                   </>
                 ) : (
-                  <span className="shrink-0 text-muted-foreground">{logged[i] ? `${logged[i]} of ${e.sets}` : `${e.sets} x ${e.low} to ${e.high}${getExercise(e.id).timed ? " s" : ""}`}</span>
+                  <span className="shrink-0 text-muted-foreground">{logged[i] ? `${logged[i]} of ${e.sets} sets` : firstSet(e)}</span>
                 )}
               </Link>
             </li>

@@ -14,7 +14,7 @@ export default function Home() {
       </Suspense>
       <h1 className="display text-7xl text-balance">Never forget today&apos;s workout</h1>
       <p className="mt-4 text-lg text-pretty text-muted-foreground">
-        Answer six questions and get a Monday to Friday routine, with sets, rest times and a moving demo for every exercise.
+        Answer a few questions and get a Monday to Friday routine that picks your weights and grows as you get stronger.
       </p>
       <div className="my-6 h-60">
         <Demo figure="deadliftBar" name="Romanian deadlift" fill />

@@ -1,8 +1,10 @@
 import "server-only";
-import { and, asc, count, desc, eq, isNotNull, max } from "drizzle-orm";
+import { and, asc, count, desc, eq, isNotNull, lt, max } from "drizzle-orm";
 import { getDb } from "@/db";
 import { profile, setLog, workout } from "@/db/schema";
-import type { LoggedSet } from "./plan";
+import type { LoggedSet } from "./coach";
+import { today } from "./dates";
+import { buildPlan } from "./plan";
 import type { Profile } from "./profile";
 
 export async function getProfile(userId: string): Promise<(Profile & { startWeek: string }) | null> {
@@ -18,11 +20,25 @@ export async function finishedDays(userId: string, week: string) {
   return rows.map((r) => r.day);
 }
 
-export type History = Record<string, { current: LoggedSet[]; last: LoggedSet[] }>;
+/** Everything needed to show or check a person's routine this week. Null until they've done the quiz. */
+export async function getRoutine(userId: string) {
+  const answers = await getProfile(userId);
+  if (!answers) return null;
+  const now = today(answers.timeZone);
+  // Only earlier weeks count, so the number of sets never changes in the middle of a week
+  const [{ finished }] = await getDb()
+    .select({ finished: count() })
+    .from(workout)
+    .where(and(eq(workout.userId, userId), lt(workout.week, now.weekStart)));
+  const trainingWeeks = Math.floor(finished / answers.days.length);
+  return { answers, now, trainingWeeks, plan: buildPlan(answers, trainingWeeks) };
+}
+
+export type History = Record<string, { current: LoggedSet[]; last: LoggedSet[]; /** Monday of the week the last sets are from */ lastWeek: string | null }>;
 
 /** This workout's sets, and the sets from the last time each exercise was done before it. */
 export async function getHistory(userId: string, ids: string[], week: string, day: number): Promise<History> {
-  const history: History = Object.fromEntries(ids.map((id) => [id, { current: [], last: [] }]));
+  const history: History = Object.fromEntries(ids.map((id) => [id, { current: [], last: [], lastWeek: null }]));
   if (!ids.length) return history;
   await Promise.all(
     ids.map(async (id) => {
@@ -33,10 +49,11 @@ export async function getHistory(userId: string, ids: string[], week: string, da
         .orderBy(desc(setLog.week), desc(setLog.day), setLog.setNo)
         .limit(60);
       const before = rows.filter((r) => r.week < week || (r.week === week && r.day < day));
-      const pick = (r: (typeof rows)[number]): LoggedSet => ({ setNo: r.setNo, reps: r.reps, weight: r.weight });
+      const pick = (r: (typeof rows)[number]): LoggedSet => ({ setNo: r.setNo, reps: r.reps, weight: r.weight, effort: r.effort });
       history[id] = {
         current: rows.filter((r) => r.week === week && r.day === day).map(pick),
         last: before.filter((r) => r.week === before[0].week && r.day === before[0].day).map(pick),
+        lastWeek: before[0]?.week ?? null,
       };
     }),
   );

@@ -5,11 +5,12 @@ import { saveProfile } from "@/app/actions";
 import { dayNames } from "@/lib/dates";
 import type { Profile } from "@/lib/profile";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { InstallSteps } from "./install-steps";
 
 type Answers = Partial<Omit<Profile, "timeZone">>;
 type Key = keyof Answers;
-type Question = { key: Key; title: string; help?: string; many?: boolean; options: { value: string | number; label: string; note?: string }[] };
+type Question = { key: Key; title: string; help?: string; many?: boolean; /** Type a number instead of picking */ number?: boolean; options: { value: string | number; label: string; note?: string }[] };
 
 const questions: Question[] = [
   {
@@ -52,6 +53,13 @@ const questions: Question[] = [
     ],
   },
   {
+    key: "bodyWeight",
+    title: "How much do you weigh?",
+    help: "Optional. It helps us pick your first weights. Without it, you just start lighter.",
+    number: true,
+    options: [],
+  },
+  {
     key: "phone",
     title: "Which phone do you have?",
     help: "So we can show you how to put the app on your Home Screen.",
@@ -64,7 +72,8 @@ const questions: Question[] = [
 ];
 
 export function Quiz({ saved }: { saved: Answers | null }) {
-  const [answers, setAnswers] = useState<Answers>(saved ?? { days: [1, 2, 3, 4, 5], limits: [] });
+  const [answers, setAnswers] = useState<Answers>(saved ?? { days: [1, 2, 3, 4, 5], limits: [], bodyWeight: null });
+  const [kg, setKg] = useState(saved?.bodyWeight?.toString() ?? "");
   const [step, setStep] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -109,6 +118,12 @@ export function Quiz({ saved }: { saved: Answers | null }) {
   }
 
   async function next() {
+    setError(null);
+    if (q.number) {
+      const typed = kg.trim() === "" ? null : Number(kg.replace(",", "."));
+      if (typed !== null && !(typed >= 30 && typed <= 250)) return setError("Type your weight in kg, from 30 to 250, or leave it empty.");
+      setAnswers({ ...answers, bodyWeight: typed === null ? null : Math.round(typed * 10) / 10 });
+    }
     if (step < questions.length - 1) return setStep(step + 1);
     setBusy(true);
     setError(null);
@@ -131,7 +146,7 @@ export function Quiz({ saved }: { saved: Answers | null }) {
       }}
     >
       <div className="flex items-center gap-4">
-        <div className="grid flex-1 grid-cols-6 gap-1.5" aria-hidden>
+        <div className="grid flex-1 auto-cols-fr grid-flow-col gap-1.5" aria-hidden>
           {questions.map((x, i) => (
             <span key={x.key} className={`h-2 rounded-full ${i <= step ? "bg-primary" : "bg-secondary"}`} />
           ))}
@@ -145,7 +160,16 @@ export function Quiz({ saved }: { saved: Answers | null }) {
         {q.title}
       </h1>
       {q.help && <p className="mt-3 text-muted-foreground">{q.help}</p>}
-      <fieldset className="mt-6 space-y-2.5">
+      {q.number && (
+        <label className="mt-6 block font-semibold">
+          Body weight, kg
+          <Input inputMode="decimal" autoComplete="off" value={kg} onChange={(e) => {
+              setKg(e.target.value);
+              setError(null);
+            }} className="display mt-1.5 h-20 text-5xl" />
+        </label>
+      )}
+      <fieldset className="mt-6 space-y-2.5" hidden={q.number}>
         <legend className="sr-only">{q.title}</legend>
         {q.options.map((o) => (
           <label
@@ -172,7 +196,7 @@ export function Quiz({ saved }: { saved: Answers | null }) {
           </Button>
         )}
         <Button size="big" className="flex-1" disabled={!ready || busy}>
-          {busy ? "Building your routine" : step === questions.length - 1 ? "Build my routine" : q.key === "limits" && !answers.limits?.length ? "Nothing, continue" : "Continue"}
+          {busy ? "Building your routine" : step === questions.length - 1 ? "Build my routine" : q.key === "limits" && !answers.limits?.length ? "Nothing, continue" : q.number && !kg.trim() ? "Skip" : "Continue"}
         </Button>
       </div>
     </form>

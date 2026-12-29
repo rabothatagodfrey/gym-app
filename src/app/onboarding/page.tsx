@@ -17,6 +17,6 @@ async function Questions() {
   const user = await requireUser();
   const saved = await getProfile(user.id);
   if (!saved) return <Quiz saved={null} />;
-  const { place, experience, goal, days, limits, phone } = saved;
-  return <Quiz saved={{ place, experience, goal, days, limits, phone }} />;
+  const { place, experience, goal, days, limits, bodyWeight, phone } = saved;
+  return <Quiz saved={{ place, experience, goal, days, limits, bodyWeight, phone }} />;
 }

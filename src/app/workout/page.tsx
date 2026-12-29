@@ -3,9 +3,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Workout } from "@/components/workout";
 import { requireUser } from "@/lib/auth";
-import { finishedDays, getHistory, getProfile } from "@/lib/data";
-import { today } from "@/lib/dates";
-import { buildPlan } from "@/lib/plan";
+import { finishedDays, getHistory, getRoutine } from "@/lib/data";
 
 export const metadata: Metadata = { title: "Workout | Gym App" };
 
@@ -21,15 +19,16 @@ export default function WorkoutPage({ searchParams }: Props) {
 
 async function Session({ searchParams }: Props) {
   const user = await requireUser();
-  const answers = await getProfile(user.id);
-  if (!answers) redirect("/onboarding");
+  const routine = await getRoutine(user.id);
+  if (!routine) redirect("/onboarding");
+  const { answers, now } = routine;
   const { day, exercise } = await searchParams;
-  const plan = buildPlan(answers).find((d) => d.day === Number(day));
+  const plan = routine.plan.find((d) => d.day === Number(day));
   if (!plan) redirect("/today");
-  const { weekStart } = today(answers.timeZone);
+  const { weekStart } = now;
   const [history, done] = await Promise.all([
     getHistory(user.id, plan.exercises.map((e) => e.id), weekStart, plan.day),
     finishedDays(user.id, weekStart),
   ]);
-  return <Workout key={`${weekStart}-${plan.day}-${exercise ?? ""}`} plan={plan} history={history} week={weekStart} startAt={exercise} finished={done.includes(plan.day)} />;
+  return <Workout key={`${weekStart}-${plan.day}-${exercise ?? ""}`} plan={plan} history={history} lifter={{ experience: answers.experience, bodyWeight: answers.bodyWeight }} week={weekStart} startAt={exercise} finished={done.includes(plan.day)} />;
 }

@@ -1,11 +1,12 @@
 import { describe, expect, test } from "vitest";
 import { exercises, getExercise, type ExerciseId, type Limit } from "./exercises";
+import { advise, heavier, lighter, type LoggedSet } from "./coach";
 import { bend, figures, poseAt, shoulderOf, ARM, LEG, type Figure } from "./figures";
-import { buildPlan, focusOf, nextTarget } from "./plan";
+import { buildPlan, focusOf, levelAfter } from "./plan";
 import { profileSchema, type Profile } from "./profile";
 import { today, weekNumber } from "./dates";
 
-const base: Profile = { place: "gym", experience: "beginner", goal: "lean", days: [1, 2, 3, 4, 5], limits: [], phone: "iphone", timeZone: "Africa/Johannesburg" };
+const base: Profile = { place: "gym", experience: "beginner", goal: "lean", days: [1, 2, 3, 4, 5], limits: [], bodyWeight: 75, phone: "iphone", timeZone: "Africa/Johannesburg" };
 const allLimits: Limit[] = ["knees", "back", "shoulders"];
 const limitSets = [0, 1, 2, 3, 4, 5, 6, 7].map((n) => allLimits.filter((_, i) => n & (1 << i)));
 
@@ -39,14 +40,62 @@ describe("routine", () => {
   });
 });
 
-describe("what to lift next", () => {
+describe("coach", () => {
   const bench = { id: "bench-press" as ExerciseId, sets: 3, low: 8, high: 12, rest: 120 };
-  const sets = (reps: number[], weight: number | null) => reps.map((r, i) => ({ setNo: i + 1, reps: r, weight }));
+  const week = "2027-01-11";
+  const set = (setNo: number, reps: number, weight: number | null, effort: LoggedSet["effort"] = "good"): LoggedSet => ({ setNo, reps, weight, effort });
+  const ask = (o: Partial<Parameters<typeof advise>[0]> = {}) =>
+    advise({ plan: bench, lifter: { experience: "beginner", bodyWeight: 75 }, setNo: 1, current: [], last: [], lastWeek: "2027-01-04", week, ...o });
 
-  test("goes up after hitting the top on every set", () => expect(nextTarget(bench, sets([12, 12, 12], 40))?.weight).toBe(42.5));
-  test("stays put otherwise", () => expect(nextTarget(bench, sets([12, 12, 9], 40))?.weight).toBe(40));
-  test("stays put when sets were skipped", () => expect(nextTarget(bench, sets([12, 12], 40))?.weight).toBe(40));
-  test("says nothing the first time", () => expect(nextTarget(bench, [])).toBeNull());
+  test("first weight depends on experience and body weight", () => {
+    const first = (experience: Profile["experience"], bodyWeight: number | null) => ask({ lifter: { experience, bodyWeight } }).weight;
+    expect([first("beginner", 75), first("some", 75), first("experienced", 75)]).toEqual([22.5, 37.5, 52.5]);
+    expect(first("beginner", null)).toBe(20); // never below the empty bar
+  });
+  test("every weighted exercise gets a sensible first weight for everyone", () => {
+    for (const id of Object.keys(exercises) as ExerciseId[])
+      for (const bodyWeight of [30, 60, 100, 250]) {
+        const w = (["beginner", "some", "experienced"] as const).map((experience) => ask({ plan: { ...bench, id }, lifter: { experience, bodyWeight } }).weight ?? 0);
+        expect(w[0], id).toBeLessThanOrEqual(w[1]);
+        expect(w[1], id).toBeLessThanOrEqual(w[2]);
+        if (!getExercise(id).step) expect(w, id).toEqual([0, 0, 0]);
+      }
+  });
+  test("easy goes up, too heavy comes down, good stays", () => {
+    const after = (s: LoggedSet, last: LoggedSet[] = [set(1, 10, 40)]) => ask({ setNo: 2, current: [s], last }).weight;
+    expect(after(set(1, 10, 40, "easy"))).toBe(42.5);
+    expect(after(set(1, 10, 60, "easy"), [])).toBe(65); // bigger correction the first time
+    expect(after(set(1, 6, 40, "hard"))).toBe(35);
+    expect(after(set(1, 9, 40, "hard"))).toBe(40);
+    expect(after(set(1, 10, 40))).toBe(40);
+    expect(after(set(1, 5, 20, "hard"))).toBe(20);
+  });
+  test("next time is heavier once every set reaches the top", () => {
+    const next = (last: LoggedSet[], lastWeek = "2027-01-04") => ask({ last, lastWeek });
+    expect(next([set(1, 12, 40), set(2, 12, 40), set(3, 12, 40)]).weight).toBe(42.5);
+    expect(next([set(1, 12, 35), set(2, 12, 40)]).weight).toBe(42.5); // went up during the workout
+    expect(next([set(1, 12, 35), set(2, 9, 40)])).toMatchObject({ weight: 40, reps: 10 });
+    expect(next([set(1, 10, 40), set(2, 9, 40), set(3, 8, 40)])).toMatchObject({ weight: 40, reps: 11 });
+    expect(next([set(1, 7, 40, "hard"), set(2, 6, 40, "hard"), set(3, 5, 40, "hard")]).weight).toBe(37.5);
+    expect(next([set(1, 12, 40), set(2, 12, 40), set(3, 12, 40)], "2026-12-14").weight).toBe(35); // 4 weeks off
+  });
+  test("dumbbells use sizes a gym has", () => {
+    const curl = getExercise("biceps-curl");
+    expect([heavier(curl, 6), heavier(curl, 9), heavier(curl, 10), lighter(curl, 12.5), lighter(curl, 10), lighter(curl, 1)]).toEqual([7, 10, 12.5, 10, 9, 1]);
+  });
+  test("bodyweight and timed exercises get more reps or seconds", () => {
+    expect(ask({ plan: { ...bench, id: "push-up" }, setNo: 2, current: [set(1, 9, null, "easy")] })).toMatchObject({ weight: null, reps: 11 });
+    expect(ask({ plan: { ...bench, id: "plank", low: 20, high: 40 }, last: [set(1, 25, null)] })).toMatchObject({ weight: null, reps: 30 });
+  });
+});
+
+test("sets and level grow with finished training weeks", () => {
+  const sets = (experience: Profile["experience"], weeks: number) => buildPlan({ ...base, experience }, weeks)[0].exercises.map((e) => e.sets);
+  expect(sets("beginner", 0)).toEqual([2, 2, 2, 2, 2]);
+  expect(sets("beginner", 2)).toEqual([3, 3, 3, 3, 3]);
+  expect(sets("beginner", 8)).toEqual([4, 4, 4, 3, 3]);
+  expect(sets("experienced", 0)).toEqual([4, 4, 4, 3, 3]);
+  expect([levelAfter("beginner", 25), levelAfter("beginner", 26), levelAfter("some", 78)]).toEqual(["beginner", "some", "experienced"]);
 });
 
 describe("dates", () => {

@@ -1,7 +1,7 @@
 # Gym App
 
-Answer six questions and get a Monday to Friday gym routine: today's exercises, sets, a rest timer,
-and an animated demo for each exercise. It remembers what you lifted and tells you when to go up.
+Answer seven questions and get a Monday to Friday gym routine: today's exercises, sets, a rest timer,
+and an animated demo for each exercise. It picks the weight for every set and raises it as you get stronger.
 
 ## Run it on your computer
 
@@ -21,6 +21,8 @@ Then open http://localhost:3000
 |---|---|
 | Exercises and their tips | `src/lib/exercises.ts` |
 | Which exercises go on which day, sets and reps | `src/lib/plan.ts` |
+| Starting weights (`start`) | `src/lib/exercises.ts` |
+| When the weight goes up or down | `src/lib/coach.ts` |
 | How the demo figures move | `src/lib/figures.ts` |
 | Colours | `src/app/globals.css` |
 | Buttons, inputs, drawers | `src/components/ui`, from [shadcn/ui](https://ui.shadcn.com) |

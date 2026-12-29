@@ -1,5 +1,5 @@
 import { integer, numeric, pgTable, primaryKey, date, text, timestamp } from "drizzle-orm/pg-core";
-import type { Profile } from "@/lib/profile";
+import type { Effort, Profile } from "@/lib/profile";
 import { user } from "./auth-schema";
 
 export * from "./auth-schema";
@@ -17,6 +17,7 @@ export const profile = pgTable("profile", {
   goal: text("goal").$type<Profile["goal"]>().notNull(),
   days: integer("days").array().notNull(),
   limits: text("limits").array().$type<Profile["limits"]>().notNull(),
+  bodyWeight: numeric("body_weight", { precision: 4, scale: 1, mode: "number" }),
   phone: text("phone").$type<Profile["phone"]>().notNull(),
   timeZone: text("time_zone").notNull(),
   /** Monday of the week they started, for "week 3 of 12" */
@@ -35,6 +36,7 @@ export const setLog = pgTable(
     setNo: integer("set_no").notNull(),
     reps: integer("reps").notNull(),
     weight: numeric("weight", { precision: 6, scale: 2, mode: "number" }),
+    effort: text("effort").$type<Effort>(),
     loggedAt: timestamp("logged_at").defaultNow().notNull(),
   },
   (t) => [primaryKey({ columns: [t.userId, t.exerciseId, t.week, t.day, t.setNo] })],
